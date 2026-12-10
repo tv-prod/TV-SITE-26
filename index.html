@@ -2,6 +2,7 @@
 <html lang="he" dir="rtl">
 
 <head>
+<script>window.dataLayer = window.dataLayer || [];</script>
 <!-- Google Tag Manager -->
 <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
@@ -9,17 +10,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
 })(window,document,'script','dataLayer','GTM-M4C6HVKZ');</script>
 <!-- End Google Tag Manager -->
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-1PGYDWZM7C"></script>
-<script async src="https://www.googletagmanager.com/gtag/js?id=AW-18159733489"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'G-1PGYDWZM7C');
-  gtag('config', 'AW-18159733489');
-</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" href="/favicon.ico" sizes="any">
@@ -11090,7 +11080,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         const t = testimonialData[idx];
         const prevT = testimonialData[(idx - 1 + testimonialData.length) % testimonialData.length];
         const nextT = testimonialData[(idx + 1) % testimonialData.length];
-        frame.innerHTML = `<iframe src="https://player.vimeo.com/video/${t.id}?color=3b7ef5&title=0&byline=0&portrait=0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+        frame.innerHTML = `<iframe data-testimonial-name="${String(t.name).replace(/"/g, '&quot;')}" src="https://player.vimeo.com/video/${t.id}?color=3b7ef5&title=0&byline=0&portrait=0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
         if (prevSide) fillSide(prevSide, prevT);
         if (nextSide) fillSide(nextSide, nextT);
         counter.textContent = `${idx + 1} / ${testimonialData.length}`;
@@ -11504,6 +11494,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         if (!emailRx.test(email.value.trim())) { markInvalid(ew); ok = false; } else { markValid(ew); }
         if (!ok) return;
 
+        if (form.dataset.tvpSending === '1') return;
+        form.dataset.tvpSending = '1';
+        form.dataset.tvpLeadFired = '';
+
         var submitBtn = form.querySelector('.cf-submit');
         var origBtnText = submitBtn.textContent;
         submitBtn.textContent = '⏳ שולח פרטים...';
@@ -11524,17 +11518,34 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         formData.append('message', msg.value.trim());
         formData.append('page', 'עמוד ראשי');
 
+        var reportLead = function () {
+          if (form.dataset.tvpLeadFired === '1') return;
+          form.dataset.tvpLeadFired = '1';
+          form.dataset.tvpSubmitted = '1';
+          var detail = {
+            form_location: 'home',
+            user_data: {
+              email: email.value.trim(),
+              phone_number: phone.value.trim()
+            }
+          };
+          if (typeof window.tvpTrack === 'function') {
+            window.tvpTrack('generate_lead', detail);
+          } else {
+            window.dataLayer = window.dataLayer || [];
+            window.dataLayer.push({
+              event: 'generate_lead',
+              form_location: detail.form_location,
+              user_data: detail.user_data
+            });
+          }
+        };
+
         var showSuccessAndReset = function () {
+          reportLead();
           submitBtn.textContent = '✅ נשלח בהצלחה!';
           submitBtn.style.background = '#00ff88';
           submitBtn.style.color = '#001a10';
-
-          // דיווח לגוגל על המרה
-          if (typeof gtag === 'function') {
-            gtag('event', 'conversion', {
-              'send_to': 'AW-18159733489/W70MCOXgp-gcEPGVntND'
-            });
-          }
 
           form.reset();
           setTimeout(function () {
@@ -11543,7 +11554,17 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             submitBtn.style.pointerEvents = 'auto';
             submitBtn.style.background = '';
             submitBtn.style.color = '';
+            form.dataset.tvpSending = '';
           }, 3000);
+        };
+
+        var showSubmitError = function () {
+          submitBtn.textContent = 'שליחה נכשלה — נסו שוב';
+          submitBtn.style.opacity = '1';
+          submitBtn.style.pointerEvents = 'auto';
+          submitBtn.style.background = '';
+          submitBtn.style.color = '';
+          form.dataset.tvpSending = '';
         };
 
         // שליחה ל-Zapier (ללא Content-Type כדי למנוע שגיאות CORS)
@@ -11578,12 +11599,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             .then(showSuccessAndReset)
             .catch(function (err) {
               console.error('Error submitting form:', err);
-              // במקרה של שגיאה בכל זאת נציג הודעת הצלחה שלא נפספס את הפנייה
-              showSuccessAndReset();
+              showSubmitError();
             });
         } else {
-          // אם הקישור לא הוגדר עדיין, נציג הודעת הצלחה
-          showSuccessAndReset();
+          showSubmitError();
         }
       });
 
@@ -12125,6 +12144,7 @@ const QV = array<vec2f,6>(
 ]
 }
 </script>
+  <script src="/assets/js/tracking.js"></script>
   <!-- Vercel Analytics -->
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
